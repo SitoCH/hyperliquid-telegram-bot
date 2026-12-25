@@ -117,6 +117,7 @@ The bot supports custom trading strategies in the `strategies/` directory:
 - `etf_strategy`: Strategy focused on ETF-like trading behavior that automatically allocates funds across top cryptocurrencies based on market capitalization
 - `fixed_token_strategy`: Strategy that trades a fixed set of tokens with configurable parameters
 - `alpha_g_strategy`: Strategy that detects strong multi-day surges/crashes and flags potential daily reversal signals
+- `alpha_g_talk_strategy`: `alpha_g_strategy` with a daily mention count under each flagged coin
 
 ### ETF Strategy Configuration
 
@@ -211,6 +212,24 @@ services:
       HTB_ALPHA_G_STRATEGY_THRESHOLD_PCT: "20.0"     # Surge/Crash threshold in % over lookback
     restart: unless-stopped
 ```
+
+### AlphaG with mention counts
+
+`alpha_g_talk_strategy` flags the same coins as `alpha_g_strategy` and adds one line to each, so you can see whether the coin was already being talked about:
+
+```
+ • Talk on Tue 2026-12-15 (AssetFeed): 3,000 mentions, 3.0x a usual weekday
+```
+
+The numbers above are an example. To use it, set `HTB_STRATEGY: "alpha_g_talk_strategy"` and `ASSETFEED_API_KEY`, a key for the [AssetFeed market data API](https://assetfeed.com/market-data/api?utm_source=github&utm_medium=pr&utm_campaign=integrations&utm_content=hyperliquid-telegram-bot). The `HTB_ALPHA_G_STRATEGY_*` settings apply as well.
+
+- The line always names its day, because the newest count can be two days old.
+- A weekday is compared with the median of the other weekdays in the requested days (at least 3 are needed). Weekends are quieter, so a weekend day is shown next to the other weekend day without a ratio.
+- Lines are added for up to 10 coins per message, as long as the message fits Telegram's limit.
+- `ASSETFEED_DAYS` sets how many days are requested: 3, 7 (default), 14, 30, 90, 180 or 365. A key that does not include that many days is refused.
+- Each coin is looked up once a day.
+- If the key is rejected, does not include the days asked for, or has no requests left, the message ends with a line that says so.
+- Without a key, or if a request fails for another reason, the message is the same as with `alpha_g_strategy`. Signals and orders are not affected.
 
 ## Local Setup (without Docker)
 
